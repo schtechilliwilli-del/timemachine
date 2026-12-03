@@ -291,6 +291,24 @@ body.done .km { display: none; }
 .astro { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 /* Tuerchen */
+.card.memory > summary, .hcal > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.card.memory > summary::-webkit-details-marker, .hcal > summary::-webkit-details-marker { display: none; }
+.memh { font-family: var(--display); font-size: 20px; color: var(--gold); }
+.card.memory[open] > summary { margin-bottom: 12px; }
+.hcal { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: rgba(11, 14, 32, 0.45); }
+.hcal > summary { flex-direction: row; justify-content: space-between; font-size: 14px; color: var(--gold); }
+.hcal[open] > summary { margin-bottom: 10px; }
+.hmonth { font-family: var(--display); font-size: 17px; margin: 10px 0 6px; text-align: center; }
+.hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hgrid .wd { font-size: 11px; color: var(--muted); text-align: center; }
+.hday { appearance: none; border: 1px solid var(--line); border-radius: 10px; background: rgba(11, 14, 32, 0.6); color: var(--ink); min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; position: relative; padding: 0; }
+.hday.past { border-color: var(--gold); }
+.hday.today { background: rgba(255, 215, 130, 0.22); font-weight: 700; }
+.hday.sel { background: var(--gold); color: #1a1530; border-color: var(--gold); }
+.hday.locked { opacity: 0.3; cursor: default; }
+.hday .mk { position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--rose); }
+.hday.sel .mk { color: #1a1530; }
+.hgrid .gap { visibility: hidden; }
 .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .door { appearance: none; border: 1px solid var(--line); border-radius: 14px; background: rgba(11, 14, 32, 0.6); color: var(--ink); min-height: 76px; padding: 8px 4px; cursor: pointer; font-family: var(--body); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .door .n { font-family: var(--display); font-size: 28px; line-height: 1; }
@@ -585,6 +603,7 @@ body.warping .card { background: rgba(21, 26, 58, 0.4); }
       <span class="when" id="hDate"></span>
       <button class="btn" id="hNext" type="button">Weiter</button>
     </div>
+    <details class="hcal" id="hCal"><summary>🗓️ Kalender der Horoskope</summary><div id="hCalBox"></div><p class="muted small" id="hCalNote"></p></details>
     <div class="horo">
       <div class="hcol w"><h3>Mafifee</h3><span class="sign">Wassermann</span><p id="hW"></p><span class="basis" id="hGW"></span></div>
       <div class="hcol l"><h3>Masüsel</h3><span class="sign">Löwe</span><p id="hL"></p><span class="basis" id="hGL"></span></div>
@@ -599,13 +618,6 @@ body.warping .card { background: rgba(21, 26, 58, 0.4); }
       <p class="muted" id="arriveList">Noch ist niemand losgefahren.</p>
       <div class="row"><button class="btn solid" id="goBtn" type="button" hidden>Ich bin losgefahren</button></div>
     </div>
-  </section>
-
-  <section class="card" aria-labelledby="dh">
-    <h2 id="dh">Zwölf Türchen</h2>
-    <p class="muted" style="margin-bottom:12px">Das erste Türchen ist heute offen, ab morgen öffnet sich jeden Tag eins. Wir antworten einander und sehen beide alle Antworten.</p>
-    <div class="doors" id="doors"></div>
-    <div class="panel" id="panel" hidden></div>
   </section>
 
   <section class="card diary" aria-labelledby="th">
@@ -625,6 +637,13 @@ body.warping .card { background: rgba(21, 26, 58, 0.4); }
     <div class="dfilter" id="diaryFilter" role="group" aria-label="Tagebuch filtern"></div>
     <div id="diaryList"></div>
   </section>
+
+  <details class="card memory" id="memCard">
+    <summary><span class="memh">🕯️ Erinnerung: Zwölf Türchen</span><span class="muted small">Unsere erfüllten Aufgaben</span></summary>
+    <p class="muted" style="margin-bottom:12px">Unser Adventskalender mit den Aufgaben, die wir gemeinsam erfüllt haben. Alle Antworten und Herzen sind noch da.</p>
+    <div class="doors" id="doors"></div>
+    <div class="panel" id="panel" hidden></div>
+  </details>
 
   <p class="fbrow"><button class="btn" id="fbHome" type="button">🐞 Fehler melden · 💡 Wunsch äußern</button></p>
   <p class="muted small" id="whoLine" hidden style="text-align:center"></p>
@@ -1605,6 +1624,27 @@ function todayIdx(now) {
   const i = Math.round((Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) - Date.UTC(2026, 10, 14)) / 86400000);
   return Math.min(HORO.length - 1, i);
 }
+function renderHCal() {
+  const box = $('hCalBox'); if (!box) return;
+  const now = Date.now(), maxI = state.preview ? HORO.length - 1 : todayIdx(now), cur = Math.min(state.hday == null ? todayIdx(now) : state.hday, maxI), tIdx = todayIdx(now);
+  const frag = document.createDocumentFragment(); let lastM = -1, grid = null;
+  const MN = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  for (let i = 0; i < HORO.length; i++) {
+    const dt = new Date(Date.UTC(2026, 10, 14 + i, 12)), mo = dt.getUTCMonth();
+    if (mo !== lastM) {
+      lastM = mo; frag.append(el('div', 'hmonth', MN[mo] + ' ' + dt.getUTCFullYear()));
+      grid = el('div', 'hgrid'); ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(w => grid.append(el('span', 'wd', w)));
+      const off = (dt.getUTCDay() + 6) % 7; for (let g = 0; g < off; g++) grid.append(el('span', 'gap')); frag.append(grid);
+    }
+    const ok = i <= maxI, b = el('button', 'hday ' + (ok ? 'past' : 'locked') + (i === tIdx ? ' today' : '') + (i === cur ? ' sel' : ''), String(dt.getUTCDate()));
+    b.type = 'button'; b.setAttribute('aria-label', dt.getUTCDate() + '.' + (mo + 1) + '.' + (ok ? '' : ', noch verschlossen'));
+    if (ok && DECK[i]) b.append(el('span', 'mk', '✦'));
+    if (ok) b.addEventListener('click', () => { state.hday = i === tIdx ? null : i; renderHoro(); renderHCal(); const c = $('hDate'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    grid.append(b);
+  }
+  box.replaceChildren(frag);
+  $('hCalNote').textContent = '✦ = Tag mit Orakelkarten. Vergangene Tage kannst du antippen, die kommenden bleiben noch verschlossen.';
+}
 function renderHoro(force) {
   const now = Date.now(), maxI = state.preview ? HORO.length - 1 : todayIdx(now);
   const i = Math.min(state.hday == null ? todayIdx(now) : state.hday, maxI);
@@ -1614,7 +1654,7 @@ function renderHoro(force) {
   $('hDate').textContent = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(2026, 10, 14 + i, 12)));
   $('hPrev').disabled = i <= 0; $('hNext').disabled = i >= maxI;
   $('hPrev').hidden = $('hNext').hidden = maxI === 0;
-  state.hShown = i;
+  state.hShown = i; if ($("hCal") && $("hCal").open) renderHCal();
   if (state.hCardDay === i && DECK[i]) {
     const sg = i + '|' + canShare() + '|' + JSON.stringify([ocRec(state.uid, i), state.uid && otherUid() ? ocRec(otherUid(), i) : null]);
     if (force === true || sg !== state.hCardSig || !$('hCard').firstChild) { state.hCardSig = sg; $('hCard').replaceChildren(cardNode(i)); }
@@ -1622,6 +1662,7 @@ function renderHoro(force) {
   $('hOracle').hidden = state.hCardDay === i || !DECK[i];
 }
 $('hOracle').addEventListener('click', () => { state.hCardDay = state.hShown || 0; renderHoro(true); });
+$('hCal').addEventListener('toggle', () => { if ($('hCal').open) renderHCal(); });
 $('hPrev').addEventListener('click', () => { const now = Date.now(); const cur = state.hday == null ? todayIdx(now) : state.hday; state.hday = Math.max(0, cur - 1); renderHoro(); });
 $('hNext').addEventListener('click', () => { const now = Date.now(); const cur = state.hday == null ? todayIdx(now) : state.hday; state.hday = cur + 1; renderHoro(); });
 
