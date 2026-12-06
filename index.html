@@ -568,6 +568,18 @@ body.warping .card { background: rgba(21, 26, 58, 0.4); }
     <p class="arrived">Angekommen, bis zur Glückseligkeit und noch viel weiter.</p>
   </section>
 
+  <section class="card" id="timer2" aria-labelledby="t2h">
+    <h2 id="t2h">Zweiter Timer</h2>
+    <p class="muted" id="t2sub">Bis zum 28.12.2026 um 20:11 Uhr</p>
+    <div class="count" aria-live="off">
+      <div><b id="t2d">0</b><span>Tage</span></div>
+      <div><b id="t2h2">00</b><span>Stunden</span></div>
+      <div><b id="t2m">00</b><span>Minuten</span></div>
+      <div><b id="t2s">00</b><span>Sekunden</span></div>
+    </div>
+    <p class="arrived" id="t2done" style="display:none">Es ist soweit.</p>
+  </section>
+
   <section aria-label="Gute Nacht Gedanken">
     <button class="gnbtn" id="gnBtn" type="button"><span class="gi" aria-hidden="true">🌙</span><span class="gt"><b>Gute Nacht Gedanken</b><span>Zum Einschlafen, mit Masüsels Stimme</span></span><span class="gb">Im Aufbau</span></button>
   </section>
@@ -730,6 +742,7 @@ body.warping .card { background: rgba(21, 26, 58, 0.4); }
 <script>
 /*CORE*/
 const TARGET = Date.UTC(2026, 10, 26, 13, 35, 0);   // 26.11.2026 14:35 Uhr MEZ
+const TARGET2 = Date.UTC(2026, 11, 28, 19, 11, 0);   // 28.12.2026 20:11 Uhr MEZ, zweiter Timer
 const TOGETHER_END = Date.UTC(2026, 11, 1, 23, 0, 0);   // bis 2.12.2026 0:00 Uhr MEZ zaehlt der Timer hoch
 const START  = Date.UTC(2026, 10, 5, 23, 0, 0);     // 6.11.2026 00:00 Uhr MEZ, Tag der Buchung
 const TOTAL_KM = 500;
@@ -874,6 +887,11 @@ function renderCount(ms) {
   const q = parts(ms);
   $('cd').textContent = q.d; $('ch').textContent = two(q.h); $('cm').textContent = two(q.m); $('cs').textContent = two(q.s);
 }
+function renderCount2(ms) {
+  const q = parts(ms), over = ms <= 0;
+  $('t2d').textContent = q.d; $('t2h2').textContent = two(q.h); $('t2m').textContent = two(q.m); $('t2s').textContent = two(q.s);
+  $('t2done').style.display = over ? 'block' : 'none';
+}
 function renderKm(km) { $('km').textContent = km.toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
 function renderRoute(frac) {
   const x = 24 + 352 * Math.min(1, Math.max(0, frac));
@@ -931,6 +949,7 @@ function renderAll(force) {
   const now = Date.now();
   const together = now >= TARGET;
   renderCount(together ? Math.min(now, TOGETHER_END) - TARGET : TARGET - now);
+  renderCount2(TARGET2 - now);
   renderKm(kmLeft(now));
   renderRoute(1 - kmLeft(now) / TOTAL_KM);
   renderLadder(now >= TARGET ? 0.05 : SPEED);
